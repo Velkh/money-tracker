@@ -1,0 +1,5 @@
+import { AlertTriangle, X } from 'lucide-react'
+
+export default function FundLocationConfirmDialog({ location, isSubmitting, onClose, onConfirm }) {
+  return <div className="fund-dialog-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><section className="fund-dialog fund-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="fund-confirm-title"><button className="fund-dialog-close" type="button" onClick={onClose} aria-label="Tutup"><X size={19} /></button><span className="fund-confirm-icon"><AlertTriangle size={22} /></span><h2 id="fund-confirm-title">Arsipkan lokasi dana?</h2><p>Lokasi <strong>{location.name}</strong> akan diarsipkan dan tidak lagi muncul di daftar aktif. Arsip tidak dapat dipulihkan dari aplikasi.</p><div className="fund-dialog-actions"><button type="button" className="fund-button secondary" onClick={onClose}>Batal</button><button type="button" className="fund-button danger" disabled={isSubmitting} onClick={onConfirm}>{isSubmitting ? 'Mengarsipkan…' : 'Arsipkan'}</button></div></section></div>
+}
