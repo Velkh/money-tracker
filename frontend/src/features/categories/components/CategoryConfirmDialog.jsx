@@ -1,0 +1,5 @@
+import { AlertTriangle, X } from 'lucide-react'
+
+export default function CategoryConfirmDialog({ category, isSubmitting, onClose, onConfirm }) {
+  return <div className="category-dialog-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><section className="category-dialog confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="category-confirm-title"><button className="category-dialog-close" type="button" onClick={onClose} aria-label="Tutup"><X size={19} /></button><span className="confirm-icon"><AlertTriangle size={22} /></span><h2 id="category-confirm-title">Arsipkan kategori?</h2><p>Kategori <strong>{category.name}</strong> akan diarsipkan dan tidak lagi muncul di daftar aktif.</p><div className="category-dialog-actions"><button type="button" className="category-button secondary" onClick={onClose}>Batal</button><button type="button" className="category-button danger" disabled={isSubmitting} onClick={onConfirm}>{isSubmitting ? 'Mengarsipkan…' : 'Arsipkan'}</button></div></section></div>
+}
