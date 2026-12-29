@@ -1,0 +1,5 @@
+import { AlertTriangle, X } from 'lucide-react'
+
+export default function ExpenseConfirmDialog({ expense, isSubmitting, onClose, onConfirm }) {
+  return <div className="expense-dialog-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><section className="expense-dialog expense-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="expense-confirm-title"><button className="expense-dialog-close" type="button" onClick={onClose} aria-label="Tutup"><X size={19} /></button><span className="expense-confirm-icon"><AlertTriangle size={22} /></span><h2 id="expense-confirm-title">Hapus pengeluaran?</h2><p>Pengeluaran <strong>{expense.description || 'ini'}</strong> akan dihapus. Backend akan mengembalikan nominalnya ke fund location terkait.</p><div className="expense-dialog-actions"><button type="button" className="expense-button secondary" onClick={onClose}>Batal</button><button type="button" className="expense-button danger" disabled={isSubmitting} onClick={onConfirm}>{isSubmitting ? 'Menghapus…' : 'Hapus pengeluaran'}</button></div></section></div>
+}

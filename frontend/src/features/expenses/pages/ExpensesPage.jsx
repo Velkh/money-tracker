@@ -1,0 +1,33 @@
+import { Plus, Receipt, Search } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import ExpenseConfirmDialog from '../components/ExpenseConfirmDialog'
+import ExpenseDialog from '../components/ExpenseDialog'
+import ExpenseFilters from '../components/ExpenseFilters'
+import ExpenseList from '../components/ExpenseList'
+import { deleteExpense, getExpenses, createExpense, updateExpense } from '../services/expenseService'
+import { getCategories } from '../../categories/services/categoryService'
+import { getFundLocations } from '../../fund-locations/services/fundLocationService'
+import './expenses.css'
+
+function apiMessage(error, fallback) { return error?.response?.data?.message || error?.message || fallback }
+
+export default function ExpensesPage() {
+  const queryClient = useQueryClient(); const [filters, setFilters] = useState({ search: '', categoryId: '', locationId: '', startDate: '', endDate: '' }); const [dialogExpense, setDialogExpense] = useState(null); const [dialogOpen, setDialogOpen] = useState(false); const [deleteTarget, setDeleteTarget] = useState(null); const [notice, setNotice] = useState(null); const [formError, setFormError] = useState('')
+  const expensesQuery = useQuery({ queryKey: ['expenses'], queryFn: getExpenses, staleTime: 30_000 }); const categoriesQuery = useQuery({ queryKey: ['categories'], queryFn: getCategories, staleTime: 60_000 }); const locationsQuery = useQuery({ queryKey: ['fund-locations'], queryFn: getFundLocations, staleTime: 30_000 })
+  const invalidateAll = () => { queryClient.invalidateQueries({ queryKey: ['expenses'] }); queryClient.invalidateQueries({ queryKey: ['fund-locations'] }); queryClient.invalidateQueries({ queryKey: ['dashboard'] }); queryClient.invalidateQueries({ queryKey: ['reports'] }) }
+  const saveMutation = useMutation({ mutationFn: ({ id, values }) => id ? updateExpense(id, values) : createExpense(values), onSuccess: (_, variables) => { invalidateAll(); setDialogOpen(false); setFormError(''); setNotice(variables.id ? 'Pengeluaran berhasil diperbarui.' : 'Pengeluaran berhasil dicatat.') }, onError: (error) => setFormError(apiMessage(error, 'Pengeluaran tidak dapat disimpan.')) })
+  const deleteMutation = useMutation({ mutationFn: deleteExpense, onSuccess: () => { invalidateAll(); setDeleteTarget(null); setNotice('Pengeluaran berhasil dihapus dan saldo dikembalikan oleh backend.') }, onError: (error) => { setDeleteTarget(null); setNotice(apiMessage(error, 'Pengeluaran tidak dapat dihapus.')) } })
+  const expenses = useMemo(() => expensesQuery.data || [], [expensesQuery.data]); const categories = useMemo(() => categoriesQuery.data || [], [categoriesQuery.data]); const locations = useMemo(() => locationsQuery.data || [], [locationsQuery.data])
+  const filteredExpenses = useMemo(() => { const term = filters.search.trim().toLowerCase(); return [...expenses].sort((a, b) => new Date(b.transaction_date) - new Date(a.transaction_date)).filter((expense) => (!term || (expense.description || '').toLowerCase().includes(term)) && (!filters.categoryId || String(expense.category_id) === filters.categoryId) && (!filters.locationId || String(expense.fund_location_id) === filters.locationId) && (!filters.startDate || expense.transaction_date.slice(0, 10) >= filters.startDate) && (!filters.endDate || expense.transaction_date.slice(0, 10) <= filters.endDate)) }, [expenses, filters])
+  const isLoading = expensesQuery.isLoading || categoriesQuery.isLoading || locationsQuery.isLoading; const queryError = expensesQuery.error || categoriesQuery.error || locationsQuery.error
+  function changeFilters(next) { setFilters((current) => ({ ...current, ...next })) }
+  function openCreate() { setDialogExpense(null); setFormError(''); setDialogOpen(true) }
+  function openEdit(expense) { setDialogExpense(expense); setFormError(''); setDialogOpen(true) }
+  function submit(values) { saveMutation.mutate({ id: dialogExpense?.id, values: { category_id: Number(values.category_id), fund_location_id: Number(values.fund_location_id), amount: Number(values.amount), description: values.description.trim(), transaction_date: values.transaction_date } }) }
+  if (isLoading) return <ExpensesLoading />
+  if (queryError) return <section className="expense-state"><strong>Expenses tidak dapat dimuat</strong><span>{apiMessage(queryError, 'Terjadi kesalahan saat mengambil data expenses.')}</span><button className="expense-button primary" onClick={() => { expensesQuery.refetch(); categoriesQuery.refetch(); locationsQuery.refetch() }}>Coba lagi</button></section>
+  return <div className="expenses-page"><div className="expenses-heading"><div><p className="eyebrow">TRANSAKSI KEUANGAN</p><h2>Expenses</h2><p>Catat dan pantau semua pengeluaran Anda.</p></div><button className="expense-button primary" onClick={openCreate}><Plus size={16} />Catat pengeluaran</button></div><div className="expenses-summary"><div className="expenses-summary-icon"><Receipt size={20} /></div><div><span>Total transaksi</span><strong>{expenses.length}</strong></div><small>{filteredExpenses.length} ditampilkan</small></div><ExpenseFilters filters={filters} categories={categories} locations={locations} onChange={changeFilters} />{filters.search && !filteredExpenses.length ? <div className="expense-empty"><span className="expense-empty-icon"><Search size={22} /></span><strong>Transaksi tidak ditemukan</strong><p>Tidak ada transaksi yang cocok dengan filter Anda.</p></div> : <ExpenseList expenses={filteredExpenses} onEdit={openEdit} onDelete={setDeleteTarget} />}{notice && <div className="expense-toast" role="status">{notice}</div>}{dialogOpen && <ExpenseDialog expense={dialogExpense} categories={categories} locations={locations} isLoadingOptions={categoriesQuery.isLoading || locationsQuery.isLoading} error={formError} isSubmitting={saveMutation.isPending} onClose={() => { if (!saveMutation.isPending) setDialogOpen(false) }} onSubmit={submit} />}{deleteTarget && <ExpenseConfirmDialog expense={deleteTarget} isSubmitting={deleteMutation.isPending} onClose={() => { if (!deleteMutation.isPending) setDeleteTarget(null) }} onConfirm={() => deleteMutation.mutate(deleteTarget.id)} />}</div>
+}
+
+function ExpensesLoading() { return <div className="expenses-page"><div className="expenses-heading"><div><div className="expense-loading-line short" /><div className="expense-loading-line title" /><div className="expense-loading-line" /></div><div className="expense-loading-button" /></div><div className="expense-loading-summary" /><div className="expense-loading-table">{[1, 2, 3, 4, 5].map((item) => <div key={item} />)}</div></div> }
