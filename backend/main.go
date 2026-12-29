@@ -2,6 +2,8 @@ package main
 
 import (
 	"log"
+	"os"
+	"strings"
 
 	"testcode/config"
 	"testcode/models"
@@ -13,8 +15,8 @@ import (
 )
 
 func main() {
-	if err := godotenv.Load(); err != nil {
-		log.Fatal("Failed to load .env")
+	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
+		log.Printf("Failed to load .env: %v", err)
 	}
 
 	config.ConnectDatabase()
@@ -31,13 +33,33 @@ func main() {
 
 	app := fiber.New()
 
+	allowedOrigins := os.Getenv("ALLOWED_ORIGINS")
+	if allowedOrigins == "" {
+		allowedOrigins = "http://localhost:5173,http://127.0.0.1:5173"
+	} else {
+		origins := strings.Split(allowedOrigins, ",")
+		for index := range origins {
+			origins[index] = strings.TrimSpace(origins[index])
+		}
+		allowedOrigins = strings.Join(origins, ",")
+	}
+
 	app.Use(cors.New(cors.Config{
-		AllowOrigins: "http://localhost:5173,http://127.0.0.1:5173",
+		AllowOrigins: allowedOrigins,
 		AllowMethods: "GET,POST,PUT,DELETE,PATCH,OPTIONS",
 		AllowHeaders: "Origin,Content-Type,Accept,Authorization",
 	}))
 
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.Status(fiber.StatusOK).JSON(fiber.Map{"status": "healthy"})
+	})
+
 	routes.SetupRoutes(app)
 
-	log.Fatal(app.Listen(":8080"))
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	log.Fatal(app.Listen("0.0.0.0:" + port))
 }
