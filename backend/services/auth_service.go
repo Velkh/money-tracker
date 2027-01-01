@@ -46,10 +46,10 @@ func RegisterUser(input RegisterInput) error {
 	return repositories.CreateUser(&user)
 }
 
-func LoginUser(identifier, password string) (*models.User, error) {
-	user, err := repositories.FindUserByIdentifier(identifier)
+func LoginUser(userID, password string) (*models.User, error) {
+	user, err := repositories.FindUserByUserID(userID)
 	if err != nil {
-		return nil, errors.New("invalid user ID/email or password")
+		return nil, errors.New("invalid username or password")
 	}
 
 	err = bcrypt.CompareHashAndPassword(
@@ -58,7 +58,7 @@ func LoginUser(identifier, password string) (*models.User, error) {
 	)
 
 	if err != nil {
-		return nil, errors.New("invalid user ID/email or password")
+		return nil, errors.New("invalid username or password")
 	}
 
 	return user, nil

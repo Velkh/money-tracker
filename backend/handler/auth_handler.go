@@ -31,8 +31,8 @@ func Register(c *fiber.Ctx) error {
 
 func Login(c *fiber.Ctx) error {
 	var input struct {
-		Identifier string `json:"identifier"`
-		Password   string `json:"password"`
+		UserID   string `json:"user_id"`
+		Password string `json:"password"`
 	}
 
 	if err := c.BodyParser(&input); err != nil {
@@ -41,10 +41,10 @@ func Login(c *fiber.Ctx) error {
 		})
 	}
 
-	user, err := services.LoginUser(input.Identifier, input.Password)
+	user, err := services.LoginUser(input.UserID, input.Password)
 	if err != nil {
 		return c.Status(401).JSON(fiber.Map{
-			"message": "Invalid user ID/email or password",
+			"message": "Invalid username or password",
 		})
 	}
 

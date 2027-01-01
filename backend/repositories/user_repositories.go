@@ -10,13 +10,12 @@ func CreateUser(user *models.User) error {
 
 	return result.Error
 }
-func FindUserByIdentifier(identifier string) (*models.User, error) {
+func FindUserByUserID(userID string) (*models.User, error) {
 	var user models.User
 
 	result := config.DB.Where(
-		"user_id = ? OR email = ?",
-		identifier,
-		identifier,
+		"user_id = ?",
+		userID,
 	).First(&user)
 
 	if result.Error != nil {
